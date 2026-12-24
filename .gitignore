@@ -1,0 +1,7 @@
+# Never commit kernel or firmware copies, or third-party payloads.
+work/
+emb/
+*.bin
+*.ktx
+*.ktx2
+captures/

@@ -1,0 +1,99 @@
+# PS5-QuickResume
+
+Keeps two full PS5 games alive at once on a jailbroken PS5, firmware 13.40, so you can switch
+between them in the console's own switcher and return to the exact moment. Works through rest mode.
+
+Everything it changes is in memory only. A full restart of the console removes it.
+
+**Experimental. It writes kernel memory. When something goes wrong the console powers off hard and
+repairs its storage at the next start. Back up your saves first.**
+
+## Requirements
+
+- PS5 on firmware 13.40. Every program refuses any other firmware. Developed on one CFI-1216A.
+- A jailbreak with an ELF loader on port 9021 (`elfldr`).
+- A start in which kernel code is writable. We used Byepervisor Reborn, run by the console's owner
+  right after the jailbreak. It is not part of this repository.
+- kstuff-ng v1.05 and ShadowMountPlus 1.7beta12, loaded after Byepervisor. Not part of this
+  repository either.
+- An M.2 SSD mounted at `/mnt/ext1` (logs go to `/mnt/ext1/quickresume/`).
+- To build: [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk).
+
+## Usage
+
+1. Start the console, run the jailbreak, run Byepervisor. The console sleeps; wake it.
+2. Load kstuff-ng, then ShadowMountPlus.
+3. Send `builds/qr_start_own.elf` to the ELF loader, before any rest mode.
+4. Wait for the notification `Quick Resume: READY for two games`.
+5. Start the first game. Wait 30 seconds. Start the second game from the home screen.
+6. Switch between them in the switcher. Wait about 5 seconds between switches.
+
+The frozen game is listed under *Recent games* in the switcher, not under *Active*. A switch shows
+the normal loading background for 7 to 10 seconds, then the game continues where it was.
+
+`qr_start_own.elf` hands three programs to the ELF loader in order: `qr_patch.elf`,
+`qr_buf_wait.elf` and `qr_switchd.elf`. They can also be sent one by one in that order.
+
+To stop: create `/mnt/ext1/quickresume/acvd_stop` (guard) and `/mnt/ext1/quickresume/buf_stop`
+(buffer program), or restart the console.
+
+## Build
+
+```sh
+export PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk
+CC="$PS5_PAYLOAD_SDK/bin/prospero-clang -Wall -Wextra -Werror -O2"
+$CC -DQR_MODE=1 -o builds/qr_patch.elf src/qr_patch.c
+$CC -DQR_HOLD -DQR_FRESH -DQR_WAIT -o builds/qr_buf_wait.elf src/qr_buf.c
+$CC -o builds/qr_switchd.elf src/qr_switchd.c
+mkdir -p emb && cp builds/qr_patch.elf emb/patch.elf && cp builds/qr_buf_wait.elf emb/buf.elf \
+  && cp builds/qr_switchd.elf emb/guard.elf
+$CC -DQR_OWN -DEMB="\"$PWD/emb\"" -o builds/qr_start_own.elf src/qr_start.c
+```
+
+Without `-DQR_OWN`, `qr_start.c` also expects `emb/kstuff.elf` and `emb/smp.elf` and loads those
+first. That build is not distributed here because it would contain other people's programs.
+
+## How it works
+
+Four things stop a PS5 on 13.40 from keeping a second game. Each program removes one or two:
+
+| Program | What it does |
+|---|---|
+| `qr_patch` | Two bytes in SceShellCore, so starting a game next to a frozen game is allowed. |
+| `qr_buf` | Gives the kernel a second A53MM app buffer, so the second game has one. |
+| `qr_switchd` | After each switch, points ACM's wave 1 table at the returning game's buffer. |
+| `qr_switchd` | Gives each game its own number in the security processor's page-table encryption. |
+
+`qr_acv` and `qr_gc` are read-only viewers used during development.
+
+Details, addresses and what failed along the way: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
+
+## Status and limits
+
+Tested on one console on 2026-12-24:
+
+- Two games kept, switched back and forth, before and after one rest-mode cycle: works
+  (Super Meat Boy 3D and ANIMAL WELL, programs sent one by one).
+- Setup through `qr_start` with kstuff-ng and ShadowMountPlus bundled: setup and second game start
+  work. Switching after that setup is reported working by the tester, not yet confirmed from logs.
+- `qr_start_own.elf`: built, not run yet.
+
+Known limits:
+
+- Two games only. A third is not handled.
+- Everything must be set up before the first rest mode. After a rest-mode wake, reading kernel code
+  from a payload stops the system, and the guard reads it once at start.
+- A switch less than 3 seconds after the previous one uses the wrong numbers.
+- Games installed as FPKG have a second gap of the same kind (APR); not fixed.
+- The two number places are spare entries of the kernel's stack-protector array. "Unused" rests on
+  static analysis of one dump and a few hours of running.
+- All addresses are fixed values for 13.40. See the address table in the docs for porting.
+
+## Credits
+
+Lars Erik Ebbesen (gloomandglow), with Claude (Anthropic). Depends on work by the authors of
+ps5-payload-sdk, kstuff-ng, ShadowMountPlus and Byepervisor.
+
+## License
+
+No license chosen yet. Shared privately; please ask before redistributing.
