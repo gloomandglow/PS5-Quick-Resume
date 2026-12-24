@@ -21,6 +21,10 @@ repairs its storage at the next start. Back up your saves first.**
 
 ## Usage
 
+The full step-by-step procedure, with every notification, the rules for rest mode, how to stop,
+the logs and what to do after a hard power-off, is in [docs/PROCEDURE.md](docs/PROCEDURE.md).
+Read it before the first try. In short:
+
 1. Start the console, run the jailbreak, run Byepervisor. The console sleeps; wake it.
 2. Load kstuff-ng, then ShadowMountPlus.
 3. Send `builds/qr_start_own.elf` to the ELF loader, before any rest mode.
@@ -34,8 +38,6 @@ the normal loading background for 7 to 10 seconds, then the game continues where
 `qr_start_own.elf` hands three programs to the ELF loader in order: `qr_patch.elf`,
 `qr_buf_wait.elf` and `qr_switchd.elf`. They can also be sent one by one in that order.
 
-To stop: create `/mnt/ext1/quickresume/acvd_stop` (guard) and `/mnt/ext1/quickresume/buf_stop`
-(buffer program), or restart the console.
 
 ## Build
 
