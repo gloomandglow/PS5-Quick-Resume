@@ -63,13 +63,17 @@ the console has been in rest mode since step 3, do not run `qr_start_own.elf`: r
 
 ## Using it
 
-- Switch with the console's switcher. The frozen game is listed under *Recent games*, not under
-  *Active*. Pick it there.
+- To switch, start the other game from its tile on the home screen. That always works.
+- The switcher's *Recent games* list is the console's own record of recently used games, not a
+  list of frozen games. A frozen game appears there only if it was already in that list; newly
+  frozen games were seen missing from it. If the game is listed, picking it there works too.
 - A switch shows the normal loading background for 7 to 10 seconds. The game then continues from
   the exact moment you left it.
 - Wait about 5 seconds after a switch before you switch again. The numbers for the next switch are
   set 3 seconds after a game has come back; switching sooner will most likely stop the console.
-- Do not start a third game while two are kept. Close one first.
+- A third game cannot be started while two are kept. On the development console the attempt gave
+  the console's "something is wrong with the game files" kind of error and left both kept games
+  untouched (seen once).
 - Rest mode is fine with both games kept. After the wake the running game continues, and switching
   works as before. Nothing needs to be loaded again.
 - After closing one of the two games, do not start a different game in its place. That is not

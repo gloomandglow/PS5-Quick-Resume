@@ -1,7 +1,7 @@
 # PS5-QuickResume
 
 Keeps two full PS5 games alive at once on a jailbroken PS5, firmware 13.40, so you can switch
-between them in the console's own switcher and return to the exact moment. Works through rest mode.
+between them from the home screen and return to the exact moment. Works through rest mode.
 
 Everything it changes is in memory only. A full restart of the console removes it.
 
@@ -30,10 +30,10 @@ Read it before the first try. In short:
 3. Send `builds/qr_start_own.elf` to the ELF loader, before any rest mode.
 4. Wait for the notification `Quick Resume: READY for two games`.
 5. Start the first game. Wait 30 seconds. Start the second game from the home screen.
-6. Switch between them in the switcher. Wait about 5 seconds between switches.
+6. Switch between them from the home screen. Wait about 5 seconds between switches.
 
-The frozen game is listed under *Recent games* in the switcher, not under *Active*. A switch shows
-the normal loading background for 7 to 10 seconds, then the game continues where it was.
+Switch by starting the other game from its tile on the home screen. A switch shows the normal
+loading background for 7 to 10 seconds, then the game continues where it was.
 
 `qr_start_own.elf` hands three programs to the ELF loader in order: `qr_patch.elf`,
 `qr_buf_wait.elf` and `qr_switchd.elf`. They can also be sent one by one in that order.
@@ -76,9 +76,9 @@ Tested on one console on 2026-12-24:
 
 - Two games kept, switched back and forth, before and after one rest-mode cycle: works
   (Super Meat Boy 3D and ANIMAL WELL, programs sent one by one).
-- Setup through `qr_start` with kstuff-ng and ShadowMountPlus bundled: setup and second game start
-  work. Switching after that setup is reported working by the tester, not yet confirmed from logs.
-- `qr_start_own.elf`: built, not run yet.
+- Setup through `qr_start` (the build that also carries kstuff-ng and ShadowMountPlus), with two
+  other games: setup, second game start and switching both ways work, confirmed from the logs.
+- `qr_start_own.elf`: built, not run yet. It is the same program without the two bundled payloads.
 
 Known limits:
 
