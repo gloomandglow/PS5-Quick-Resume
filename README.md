@@ -11,6 +11,7 @@ removes it. What is written to storage is your choice, made on the PC before you
 |---|---|---|
 | Switcher helper | on: frozen game listed first and marked "(Frozen)", written into the console's app database. off: app database not touched, switch from the home screen | on |
 | Logs | M.2 SSD, internal drive, first USB drive, or none | M.2 SSD |
+| kstuff and ShadowMountPlus | inside the starter (you supply the two files) or loaded by you beforehand | loaded by you |
 
 **Experimental. It writes kernel memory. When something goes wrong the console powers off hard and
 repairs its storage at the next start. Back up your saves first.**
@@ -29,16 +30,23 @@ repairs its storage at the next start. Back up your saves first.**
 
 ## Configure
 
-`builds/qr_start_own.elf` works as it is with the defaults above. To change them, run on the PC
+`builds/qr_start.elf` works as it is with the defaults above. To change them, run on the PC
 (Python 3, nothing to install):
 
 ```sh
 python tools/qr_configure.py
 ```
 
-It asks the two questions and writes `builds/qr_start_own_configured.elf`; send that file instead.
+It asks the two questions and writes `builds/qr_start_configured.elf`; send that file instead.
 The same without questions: `python tools/qr_configure.py --menu no --logs internal`.
-It only changes one setting byte and the log folder's text inside the ELF; the input file is kept.
+It only changes one setting byte, the log folder's text and the room for the two extra programs
+inside the ELF; the input file is kept.
+
+To have the starter load kstuff-ng and ShadowMountPlus itself, put their two ELF files next to
+`qr_start.elf` (any names containing `kstuff` or `ps5_loaded`, and `shadowmount`) and run the
+configurator; it finds them and asks. They are other people's programs and are not in this
+repository: get them from their authors. If they already run when the starter starts, the ones
+inside are not used.
 
 Use `--logs internal` if the console has no M.2 SSD: the default folder is on the M.2
 (`/mnt/ext1/quickresume`), and without it no logs are written and the stop files do not work.
@@ -51,7 +59,7 @@ Read it before the first try. In short:
 
 1. Start the console, run the jailbreak, run Byepervisor. The console sleeps; wake it.
 2. Load kstuff-ng, then ShadowMountPlus.
-3. Send `builds/qr_start_own.elf` to the ELF loader, before any rest mode.
+3. Send `builds/qr_start.elf` to the ELF loader, before any rest mode.
 4. Wait for the notification `Quick Resume: READY for two games`.
 5. Start the first game. Wait 30 seconds. Start the second game from the home screen.
 6. Switch between them in the switcher. Wait about 5 seconds between switches.
@@ -59,7 +67,7 @@ Read it before the first try. In short:
 A switch shows the normal loading background for 7 to 10 seconds, then the game continues where
 it was.
 
-`qr_start_own.elf` hands four programs to the ELF loader in order: `qr_patch.elf`,
+`qr_start.elf` hands four programs to the ELF loader in order: `qr_patch.elf`,
 `qr_buf_wait.elf`, `qr_menu.elf` and `qr_switchd.elf`. They can also be sent one by one in that
 order.
 
@@ -84,11 +92,10 @@ $PS5_PAYLOAD_SDK/bin/prospero-clang -O2 -w $SQ -c -o sqlite3.o third_party/sqlit
 $CC -o builds/qr_menu.elf src/qr_menu.c sqlite3.o
 mkdir -p emb && cp builds/qr_patch.elf emb/patch.elf && cp builds/qr_buf_wait.elf emb/buf.elf \
   && cp builds/qr_menu.elf emb/menu.elf && cp builds/qr_switchd.elf emb/guard.elf
-$CC -DQR_OWN -DEMB="\"$PWD/emb\"" -o builds/qr_start_own.elf src/qr_start.c
+$CC -DEMB="\"$PWD/emb\"" -o builds/qr_start.elf src/qr_start.c
 ```
 
-Without `-DQR_OWN`, `qr_start.c` also expects `emb/kstuff.elf` and `emb/smp.elf` and loads those
-first. That build is not distributed here because it would contain other people's programs.
+`qr_start.elf` is about 11 MB: 9 MB of it is empty room for the two extra programs.
 
 ## How it works
 
@@ -121,10 +128,13 @@ Tested on one console on 2026-12-24 and 2026-12-25:
   works, tested once each on 2026-12-25 with the bundled `qr_start` build.
 - Switcher list and "(Frozen)" label through `qr_menu`: work, tested with a start, a second game
   and switches both ways.
-- `qr_start_own.elf`: built, not run yet. It is the same program without the two bundled payloads.
-- `tools/qr_configure.py`: checked on the PC (settings change and change back to an identical
-  file). No configured starter has been run on a console yet: helper off, internal drive, USB and
-  no logs are all untested there.
+- `qr_start.elf` as shipped here (settings read at run time, room for the two extra programs,
+  11 MB): built, not run yet. Its predecessors with the same four programs were run as described
+  above.
+- `tools/qr_configure.py`: checked on the PC (settings and the two extra programs put in, taken
+  out again: identical file). No configured starter has been run on a console yet: helper off,
+  internal drive, USB, no logs, and extra programs put in by the configurator are all untested
+  there.
 
 Known limits:
 

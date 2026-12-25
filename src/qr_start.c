@@ -1,19 +1,19 @@
-/* qr_start: ONE program that sets up two-game Quick Resume. It carries the five programs inside it
+/* qr_start: ONE program that sets up two-game Quick Resume. It carries our four programs inside it
  * and hands them to elfldr on this console (127.0.0.1:9021), in order, with checks in between:
- *   1 kstuff-ng v1.05   2 ShadowMountPlus 1.7beta12   3 qr_patch (ShellCore, 2 bytes)
- *   4 qr_buf (second buffer, waits for the first game)   5 qr_menu (switcher list helper)
- *   6 qr_switchd (guard + numbers)
- * 1 and 2 are skipped when they already run. Firmware 13.40.
- * Step 5 can be switched off, and the log folder changed, in the finished ELF with
- * tools/qr_configure.py (see g_cfg below). -DQR_NOMENU only sets the default to off.
- * Built with -DQR_OWN it carries only 3 to 6, and refuses unless 1 and 2 already run.
+ *   qr_patch (ShellCore, 2 bytes), qr_buf (second buffer, waits for the first game),
+ *   qr_menu (switcher helper, optional), qr_switchd (guard + numbers).
+ * kstuff and ShadowMountPlus must run first. If they do not, and the user has put them into this
+ * file with tools/qr_configure.py, they are loaded from here, in that order, before our four.
+ * Firmware 13.40.
  *
  * RUN IT ONLY right after Byepervisor's wake, BEFORE ANY REST MODE and before a second game.
  * It refuses when: kernel code is not writable in this start (then two kept games cannot work),
  * the guard was already set up in this start, or more than one game is there.
  * It cannot see whether the console has been through rest mode since Byepervisor; if it has, the
  * guard's one read of kernel code stops the system (seen 2026-12-24 16:16 and 16:40).
- * It reads no kernel code itself. Log: /mnt/ext1/quickresume/qr_start.log */
+ * It reads no kernel code itself. Log: /mnt/ext1/quickresume/qr_start.log
+ * Settings (switcher helper, log folder, the two extra programs) are changed in the finished ELF
+ * with tools/qr_configure.py; see g_cfg and g_room below. */
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
@@ -44,10 +44,6 @@
 #define BLOB(name, file) \
   __asm__(".section .rodata\n.balign 16\n.globl " #name "\n" #name ":\n.incbin \"" file "\"\n.globl " #name "_end\n" #name "_end:\n.previous\n"); \
   extern const uint8_t name[], name##_end[]
-#ifndef QR_OWN /* QR_OWN: only our three programs; kstuff and ShadowMountPlus must already run */
-BLOB(b_kstuff, EMB "/kstuff.elf");
-BLOB(b_smp, EMB "/smp.elf");
-#endif
 BLOB(b_patch, EMB "/patch.elf");
 BLOB(b_buf, EMB "/buf.elf");
 BLOB(b_menu, EMB "/menu.elf");
@@ -64,6 +60,18 @@ BLOB(b_menu, EMB "/menu.elf");
 #endif
 static volatile const char g_cfg[] = "QRCFG1:MENU=" QR_MENU_DEFAULT ";";
 #define CFG_MENU (g_cfg[12] == '1')
+
+/* Room for two more programs that the configurator can put in on the PC when the user has them:
+ * kstuff and ShadowMountPlus (other people's work, so they are not shipped inside this starter).
+ * Layout: "QRROOM1", one zero byte, length of kstuff (4 bytes), length of ShadowMountPlus (4 bytes),
+ * then the two files one after the other. Lengths 0 = not put in. */
+#define ROOM_SIZE (9u << 20)
+static volatile uint8_t g_room[ROOM_SIZE] = {'Q', 'R', 'R', 'O', 'O', 'M', '1', 0, 0, 0, 0, 0, 0, 0, 0, 0};
+static uint32_t room_len(int i) { /* read byte by byte through the volatile name: the values are put in after the build */
+  uint32_t v = 0;
+  for(int k = 3; k >= 0; k--) v = (v << 8) | g_room[8 + 4 * i + k];
+  return v;
+}
 BLOB(b_guard, EMB "/guard.elf");
 
 typedef struct { char useless[45]; char message[3075]; } notify_request_t;
@@ -162,14 +170,12 @@ static int send_elf(const char *what, const uint8_t *b, const uint8_t *end) {
   return left != 0;
 }
 
-#ifndef QR_OWN
 /* Wait until a process with this name is there. 0 = it is. */
 static int wait_for(const char *name, int sec) {
   for(int i = 0; i < sec * 2; i++, usleep(500000))
     if(running(name) == 1) return 0;
   return 1;
 }
-#endif
 
 int main(void) {
   mkdir(DIR_, 0777);
@@ -201,32 +207,32 @@ int main(void) {
     say(1, "stopped: cannot read the process list. Nothing loaded.");
     return 1;
   }
-#ifdef QR_OWN
-  if(!have_k || !have_s) {
-    say(1, "stopped: load %s first, then run this again. Nothing loaded.", !have_k && !have_s ? "kstuff and ShadowMountPlus" : !have_k ? "kstuff" : "ShadowMountPlus");
+  uint32_t lk = room_len(0), ls = room_len(1);
+  if(lk > ROOM_SIZE - 16 || ls > ROOM_SIZE - 16 - lk) lk = ls = 0; /* does not look right: treat as empty */
+  const uint8_t *pk = (const uint8_t *)g_room + 16, *ps = pk + lk;
+  if((!have_k && !lk) || (!have_s && !ls)) {
+    say(1, "stopped: load %s first, then run this again. Nothing loaded.",
+        !have_k && !lk && !have_s && !ls ? "kstuff and ShadowMountPlus" : !have_k && !lk ? "kstuff" : "ShadowMountPlus");
     return 1;
   }
-  say(1, "setting up, about 15 seconds. Do not start a second game yet.");
-#else
-  say(1, "setting up, about 40 seconds. Do not start a game yet.");
+  say(1, "setting up, about %d seconds. Do not start a %sgame yet.", !have_k || !have_s ? 40 : 15, !have_k || !have_s ? "" : "second ");
 
-  if(have_k) say(0, "kstuff: already running, skipped");
+  if(have_k) say(0, "kstuff: already running%s", lk ? ", the one inside is not used" : "");
   else {
-    if(send_elf("kstuff", b_kstuff, b_kstuff_end) || wait_for("kstuff.elf", 20)) {
+    if(send_elf("kstuff", pk, pk + lk) || wait_for("kstuff.elf", 20)) {
       say(1, "stopped: kstuff did not start");
       return 1;
     }
     sleep(6);
   }
-  if(have_s) say(0, "ShadowMountPlus: already running, skipped");
+  if(have_s) say(0, "ShadowMountPlus: already running%s", ls ? ", the one inside is not used" : "");
   else {
-    if(send_elf("ShadowMountPlus", b_smp, b_smp_end) || wait_for("shadowmountplus.elf", 20)) {
+    if(send_elf("ShadowMountPlus", ps, ps + ls) || wait_for("shadowmountplus.elf", 20)) {
       say(1, "stopped: ShadowMountPlus did not start");
       return 1;
     }
     sleep(10);
   }
-#endif
   if(send_elf("ShellCore change", b_patch, b_patch_end)) return 1;
   sleep(5);
   if(send_elf("second buffer (waits for the first game)", b_buf, b_buf_end)) return 1;

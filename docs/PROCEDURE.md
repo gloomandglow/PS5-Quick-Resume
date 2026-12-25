@@ -15,16 +15,16 @@ checks its storage at the next start.
   to the internal drive. Paths below use the M.2 folder; with another setting the files are in
   `/data/quickresume/` (internal) or `/mnt/usb0/quickresume/` (USB).
 - Two installed games that run under your jailbreak. Not FPKG-installed ones (see Limits).
-- From this repository: `builds/qr_start_own.elf`. If you want the switcher helper off (nothing
+- From this repository: `builds/qr_start.elf`. If you want the switcher helper off (nothing
   written to the console's app database) or the logs somewhere else, first run
   `python tools/qr_configure.py` on the PC and use the file it writes. With the helper off the
   switcher is not kept right: a frozen game may be missing from it and has no "(Frozen)" label;
   switch from the home screen. Everything else in this procedure is the same.
 - A way to send an ELF to the console. Either of:
-  - from a PC on the same network: `nc <console-ip> 9021 < qr_start_own.elf`
-    (or `socat -u FILE:qr_start_own.elf TCP:<console-ip>:9021`);
+  - from a PC on the same network: `nc <console-ip> 9021 < qr_start.elf`
+    (or `socat -u FILE:qr_start.elf TCP:<console-ip>:9021`);
   - a payload manager on the console. With Payload Manager (pldmgr), put the file in its own
-    folder, `/data/pldmgr/payloads/local/quickresume/qr_start_own.elf`, and it appears in the list
+    folder, `/data/pldmgr/payloads/local/quickresume/qr_start.elf`, and it appears in the list
     of local payloads.
 
 ## One-time preparation
@@ -33,7 +33,7 @@ checks its storage at the next start.
    Byepervisor failed (blue light, then off) in every start where kstuff had been loaded before
    it, even when kstuff had been ended again. An autoload list of only the ELF loader, or the ELF
    loader followed by Byepervisor, is fine.
-2. Put `qr_start_own.elf` where you can start it (see above).
+2. Put `qr_start.elf` where you can start it (see above).
 
 ## Every start of the console
 
@@ -47,11 +47,13 @@ mode.
 3. Wake the console with the PS button.
 4. Load kstuff-ng. Wait about 10 seconds.
 5. Load ShadowMountPlus. Wait for its notification and until your games appear.
-6. Run `qr_start_own.elf`. It takes about 15 seconds and shows notifications:
+   (Skip 4 and 5 if you put both programs into the starter with the configurator: it loads them.)
+6. Run `qr_start.elf`. It takes about 15 seconds and shows notifications:
 
    | Notification | Meaning |
    |---|---|
    | `setting up, about 15 seconds. Do not start a second game yet.` | Running. |
+   | `setting up, about 40 seconds. Do not start a game yet.` | Running, and loading kstuff / ShadowMountPlus from inside the starter first. |
    | `READY for two games. Start the first game and wait 30 seconds before the second.` | Done. |
    | `stopped: load kstuff ... first, then run this again. Nothing loaded.` | Do step 4 or 5, then run it again. |
    | `stopped: not a Byepervisor start (kernel code not writable). Nothing loaded.` | Step 2 did not work in this start. Do not continue; restart. |
@@ -65,7 +67,7 @@ mode.
    by itself.
 
 Steps 1 to 6 must all be finished before the console goes into rest mode for the first time. If
-the console has been in rest mode since step 3, do not run `qr_start_own.elf`: restart instead.
+the console has been in rest mode since step 3, do not run `qr_start.elf`: restart instead.
 
 ## Using it
 
@@ -90,7 +92,7 @@ the console has been in rest mode since step 3, do not run `qr_start_own.elf`: r
 ## Do not
 
 - Do not load kstuff before Byepervisor in the same start.
-- Do not run `qr_start_own.elf`, `qr_switchd.elf` or any other tool that reads kernel code after
+- Do not run `qr_start.elf`, `qr_switchd.elf` or any other tool that reads kernel code after
   the console has been through rest mode. That read stops the system.
 - Do not run the programs on any firmware other than 13.40. They refuse, and they are right to.
 - Do not start a second game before the READY notification, or less than 30 seconds after the
@@ -120,7 +122,7 @@ All in `/mnt/ext1/quickresume/` on the console:
 
 | File | Written by | A good run shows |
 |---|---|---|
-| `qr_start.log` | `qr_start_own.elf` | each program `sent`, then `READY for two games` |
+| `qr_start.log` | `qr_start.elf` | each program `sent`, then `READY for two games` |
 | `qr_patch.log` | ShellCore change | `apply -> rc=0, bytes now 90 90: DONE` |
 | `qr_buf.log` | buffer program | `WAITING for the first game`, later `pool written -> 0, reads back ...: OK` |
 | `qr_menu.log` | switcher helper | `runs <title>: played-record set, name plain`, `frozen <title>: name marked`, `clear:` at the start of each switch |
