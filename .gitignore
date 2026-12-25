@@ -6,3 +6,4 @@ emb/
 *.ktx2
 captures/
 sqlite3.o
+*_configured.elf

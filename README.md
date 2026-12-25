@@ -4,14 +4,13 @@ Keeps two full PS5 games alive at once on a jailbroken PS5, firmware 13.40, so y
 between them in the console's own switcher and return to the exact moment. Works through rest mode.
 
 What it changes in the kernel and in SceShellCore is in memory only; a full restart of the console
-removes it. There are two builds of the starter:
+removes it. What is written to storage is your choice, made on the PC before you start
+(see Configure):
 
-| Build | Switcher | Written to storage |
+| Setting | Choices | Default |
 |---|---|---|
-| `qr_start_own.elf` | frozen game listed first and marked "(Frozen)" | played-records and the mark in the console's app database; logs |
-| `qr_start_own_memory_only.elf` | not kept right; switch from the home screen | logs only |
-
-Both write their logs to `/mnt/ext1/quickresume/`.
+| Switcher helper | on: frozen game listed first and marked "(Frozen)", written into the console's app database. off: app database not touched, switch from the home screen | on |
+| Logs | M.2 SSD, internal drive, first USB drive, or none | M.2 SSD |
 
 **Experimental. It writes kernel memory. When something goes wrong the console powers off hard and
 repairs its storage at the next start. Back up your saves first.**
@@ -24,8 +23,25 @@ repairs its storage at the next start. Back up your saves first.**
   right after the jailbreak. It is not part of this repository.
 - kstuff-ng v1.05 and ShadowMountPlus 1.7beta12, loaded after Byepervisor. Not part of this
   repository either.
-- An M.2 SSD mounted at `/mnt/ext1` (logs go to `/mnt/ext1/quickresume/`).
+- For the default log folder, an M.2 SSD mounted at `/mnt/ext1`. Without one, configure the logs
+  to the internal drive (see Configure).
 - To build: [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk).
+
+## Configure
+
+`builds/qr_start_own.elf` works as it is with the defaults above. To change them, run on the PC
+(Python 3, nothing to install):
+
+```sh
+python tools/qr_configure.py
+```
+
+It asks the two questions and writes `builds/qr_start_own_configured.elf`; send that file instead.
+The same without questions: `python tools/qr_configure.py --menu no --logs internal`.
+It only changes one setting byte and the log folder's text inside the ELF; the input file is kept.
+
+Use `--logs internal` if the console has no M.2 SSD: the default folder is on the M.2
+(`/mnt/ext1/quickresume`), and without it no logs are written and the stop files do not work.
 
 ## Usage
 
@@ -50,9 +66,8 @@ order.
 In the switcher the frozen game is the first entry under *Recent games*, with "(Frozen)" after its
 name. The same name shows on its home screen tile.
 
-`qr_start_own_memory_only.elf` is the same without `qr_menu.elf`. Use it in step 3 if you do not
-want the app database touched. A frozen game may then be missing from the switcher; start it from
-its home screen tile.
+With the switcher helper off, a frozen game may be missing from the switcher and has no label;
+start it from its home screen tile.
 
 
 ## Build
@@ -70,7 +85,6 @@ $CC -o builds/qr_menu.elf src/qr_menu.c sqlite3.o
 mkdir -p emb && cp builds/qr_patch.elf emb/patch.elf && cp builds/qr_buf_wait.elf emb/buf.elf \
   && cp builds/qr_menu.elf emb/menu.elf && cp builds/qr_switchd.elf emb/guard.elf
 $CC -DQR_OWN -DEMB="\"$PWD/emb\"" -o builds/qr_start_own.elf src/qr_start.c
-$CC -DQR_OWN -DQR_NOMENU -DEMB="\"$PWD/emb\"" -o builds/qr_start_own_memory_only.elf src/qr_start.c
 ```
 
 Without `-DQR_OWN`, `qr_start.c` also expects `emb/kstuff.elf` and `emb/smp.elf` and loads those
@@ -108,8 +122,9 @@ Tested on one console on 2026-12-24 and 2026-12-25:
 - Switcher list and "(Frozen)" label through `qr_menu`: work, tested with a start, a second game
   and switches both ways.
 - `qr_start_own.elf`: built, not run yet. It is the same program without the two bundled payloads.
-- `qr_start_own_memory_only.elf`: built, not run yet. Its three programs are the ones tested above;
-  the guard then sends its messages to nobody.
+- `tools/qr_configure.py`: checked on the PC (settings change and change back to an identical
+  file). No configured starter has been run on a console yet: helper off, internal drive, USB and
+  no logs are all untested there.
 
 Known limits:
 
@@ -123,7 +138,7 @@ Known limits:
 - `qr_menu` writes to the console's app database (`/system_data/priv/mms/app.db`) at every start
   and switch, and those writes stay after a restart: the played-records (which only reorder the
   Recent list) and, if the console goes off while a game is marked, " (Frozen)" after that game's
-  name until `qr_menu` next starts and cleans it. With the memory-only build nothing is written there.
+  name until `qr_menu` next starts and cleans it. With the switcher helper off nothing is written there.
 - The "Close Game" entry is still only on the home screen tile's Options, not in the switcher.
 - All addresses are fixed values for 13.40. See the address table in the docs for porting.
 

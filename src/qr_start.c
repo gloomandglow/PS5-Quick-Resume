@@ -4,8 +4,8 @@
  *   4 qr_buf (second buffer, waits for the first game)   5 qr_menu (switcher list helper)
  *   6 qr_switchd (guard + numbers)
  * 1 and 2 are skipped when they already run. Firmware 13.40.
- * Built with -DQR_NOMENU it leaves out 5: the switcher list and the "(Frozen)" mark are then not
- * kept, and nothing is written to the console's app database.
+ * Step 5 can be switched off, and the log folder changed, in the finished ELF with
+ * tools/qr_configure.py (see g_cfg below). -DQR_NOMENU only sets the default to off.
  * Built with -DQR_OWN it carries only 3 to 6, and refuses unless 1 and 2 already run.
  *
  * RUN IT ONLY right after Byepervisor's wake, BEFORE ANY REST MODE and before a second game.
@@ -50,9 +50,20 @@ BLOB(b_smp, EMB "/smp.elf");
 #endif
 BLOB(b_patch, EMB "/patch.elf");
 BLOB(b_buf, EMB "/buf.elf");
-#ifndef QR_NOMENU /* QR_NOMENU: without the switcher helper, so nothing is written to the app database */
 BLOB(b_menu, EMB "/menu.elf");
+
+/* Settings that tools/qr_configure.py changes in the finished ELF, so nobody needs a compiler:
+ *   MENU=1  start the switcher helper (qr_menu; it writes to the console's app database)
+ *   MENU=0  leave it out: nothing is written to the app database
+ * The folder for the logs and stop files is the text "/mnt/ext1/quickresume" inside every program;
+ * the configurator replaces it with another text of the same length. */
+#ifdef QR_NOMENU
+#define QR_MENU_DEFAULT "0"
+#else
+#define QR_MENU_DEFAULT "1"
 #endif
+static volatile const char g_cfg[] = "QRCFG1:MENU=" QR_MENU_DEFAULT ";";
+#define CFG_MENU (g_cfg[12] == '1')
 BLOB(b_guard, EMB "/guard.elf");
 
 typedef struct { char useless[45]; char message[3075]; } notify_request_t;
@@ -220,12 +231,11 @@ int main(void) {
   sleep(5);
   if(send_elf("second buffer (waits for the first game)", b_buf, b_buf_end)) return 1;
   sleep(3);
-#ifndef QR_NOMENU
-  if(send_elf("menu helper", b_menu, b_menu_end)) say(0, "menu helper not started: the switcher list will not be kept, everything else works");
-  sleep(2);
-#else
-  say(0, "built without the switcher helper: the app database is not written");
-#endif
+  if(!CFG_MENU) say(0, "set up without the switcher helper: the app database is not written");
+  else {
+    if(send_elf("menu helper", b_menu, b_menu_end)) say(0, "menu helper not started: the switcher list will not be kept, everything else works");
+    sleep(2);
+  }
   if(send_elf("guard", b_guard, b_guard_end)) return 1;
   for(int i = 0; i < 20; i++, usleep(500000)) {
     e = kread8(K(ENC_AT));

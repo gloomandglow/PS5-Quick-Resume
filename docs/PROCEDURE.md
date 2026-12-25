@@ -11,10 +11,13 @@ checks its storage at the next start.
 - A PS5 on firmware 13.40 with your usual jailbreak and an ELF loader listening on port 9021.
 - Byepervisor Reborn, kstuff-ng v1.05 and ShadowMountPlus 1.7beta12, each as an ELF you can load.
   Get them from their authors.
-- An M.2 SSD in the console (mounted at `/mnt/ext1`). The logs are written there.
+- An M.2 SSD in the console (mounted at `/mnt/ext1`) for the logs, or a starter configured to log
+  to the internal drive. Paths below use the M.2 folder; with another setting the files are in
+  `/data/quickresume/` (internal) or `/mnt/usb0/quickresume/` (USB).
 - Two installed games that run under your jailbreak. Not FPKG-installed ones (see Limits).
-- From this repository: `builds/qr_start_own.elf`, or `builds/qr_start_own_memory_only.elf` if you
-  do not want anything written to the console's app database. With the memory-only build the
+- From this repository: `builds/qr_start_own.elf`. If you want the switcher helper off (nothing
+  written to the console's app database) or the logs somewhere else, first run
+  `python tools/qr_configure.py` on the PC and use the file it writes. With the helper off the
   switcher is not kept right: a frozen game may be missing from it and has no "(Frozen)" label;
   switch from the home screen. Everything else in this procedure is the same.
 - A way to send an ELF to the console. Either of:
