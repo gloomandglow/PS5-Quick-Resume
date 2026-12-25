@@ -3,7 +3,10 @@
 Keeps two full PS5 games alive at once on a jailbroken PS5, firmware 13.40, so you can switch
 between them in the console's own switcher and return to the exact moment. Works through rest mode.
 
-Everything it changes is in memory only. A full restart of the console removes it.
+What it changes in the kernel and in SceShellCore is in memory only; a full restart of the console
+removes it. Two things are written to storage: the switcher helper writes played-records and the
+"(Frozen)" mark into the console's app database (see Status and limits), and the programs write
+logs to `/mnt/ext1/quickresume/`.
 
 **Experimental. It writes kernel memory. When something goes wrong the console powers off hard and
 repairs its storage at the next start. Back up your saves first.**
@@ -106,8 +109,10 @@ Known limits:
 - The two number places are spare entries of the kernel's stack-protector array. "Unused" rests on
   static analysis of one dump and a few hours of running.
 - `qr_menu` writes to the console's app database (`/system_data/priv/mms/app.db`) at every start
-  and switch. The "Close Game" entry is still only on the home screen tile's Options, not in the
-  switcher.
+  and switch, and those writes stay after a restart: the played-records (which only reorder the
+  Recent list) and, if the console goes off while a game is marked, " (Frozen)" after that game's
+  name until `qr_menu` next starts and cleans it. Without `qr_menu` nothing is written there.
+- The "Close Game" entry is still only on the home screen tile's Options, not in the switcher.
 - All addresses are fixed values for 13.40. See the address table in the docs for porting.
 
 ## Credits
