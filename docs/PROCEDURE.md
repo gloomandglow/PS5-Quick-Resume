@@ -13,7 +13,10 @@ checks its storage at the next start.
   Get them from their authors.
 - An M.2 SSD in the console (mounted at `/mnt/ext1`). The logs are written there.
 - Two installed games that run under your jailbreak. Not FPKG-installed ones (see Limits).
-- From this repository: `builds/qr_start_own.elf`.
+- From this repository: `builds/qr_start_own.elf`, or `builds/qr_start_own_memory_only.elf` if you
+  do not want anything written to the console's app database. With the memory-only build the
+  switcher is not kept right: a frozen game may be missing from it and has no "(Frozen)" label;
+  switch from the home screen. Everything else in this procedure is the same.
 - A way to send an ELF to the console. Either of:
   - from a PC on the same network: `nc <console-ip> 9021 < qr_start_own.elf`
     (or `socat -u FILE:qr_start_own.elf TCP:<console-ip>:9021`);
