@@ -72,17 +72,19 @@ Details, addresses and what failed along the way: [docs/HOW_IT_WORKS.md](docs/HO
 
 ## Status and limits
 
-Tested on one console on 2026-12-24:
+Tested on one console on 2026-12-24 and 2026-12-25:
 
 - Two games kept, switched back and forth, before and after one rest-mode cycle: works
   (Super Meat Boy 3D and ANIMAL WELL, programs sent one by one).
 - Setup through `qr_start` (the build that also carries kstuff-ng and ShadowMountPlus), with two
   other games: setup, second game start and switching both ways work, confirmed from the logs.
+- Replacing one of the two games (closing the frozen or the running one, then starting another):
+  works, tested once each on 2026-12-25 with the bundled `qr_start` build.
 - `qr_start_own.elf`: built, not run yet. It is the same program without the two bundled payloads.
 
 Known limits:
 
-- Two games only. A third is not handled.
+- Two games at a time. Starting a third while two are kept gives an error; close one first.
 - Everything must be set up before the first rest mode. After a rest-mode wake, reading kernel code
   from a payload stops the system, and the guard reads it once at start.
 - A switch less than 3 seconds after the previous one uses the wrong numbers.

@@ -76,8 +76,9 @@ the console has been in rest mode since step 3, do not run `qr_start_own.elf`: r
   untouched (seen once).
 - Rest mode is fine with both games kept. After the wake the running game continues, and switching
   works as before. Nothing needs to be loaded again.
-- After closing one of the two games, do not start a different game in its place. That is not
-  tested, and the guard would count it as a third game. Restart the console to use another pair.
+- You can replace either game: close it (the frozen one or the running one) and start another.
+  The new game takes the closed game's place. Closing a frozen game takes longer than closing the
+  running one.
 
 ## Do not
 
@@ -111,7 +112,7 @@ All in `/mnt/ext1/quickresume/` on the console:
 | `qr_start.log` | `qr_start_own.elf` | each program `sent`, then `READY for two games` |
 | `qr_patch.log` | ShellCore change | `apply -> rc=0, bytes now 90 90: DONE` |
 | `qr_buf.log` | buffer program | `WAITING for the first game`, later `pool written -> 0, reads back ...: OK` |
-| `qr_acvd.log` | guard | `kernel code changed once (writes 0 0, state 1 1)`, then per switch a `fix N:` line and a `slots:` line |
+| `qr_acvd.log` | guard | `kernel code changed once (writes 0 0, state 1 1)`, then per switch a `fix N:` line and a `slots:` line; `the game with number N ... is gone` and `new game, pid P, takes number N` when a game is replaced |
 
 If the guard's log ever shows `WARNING ... SOMETHING ELSE WRITES THERE`, stop using two games and
 report it: it means the two spare kernel data places are not spare on your console.
@@ -131,4 +132,5 @@ report it: it means the two spare kernel data places are not spare on your conso
 - Two games only.
 - Games installed as FPKG have another gap of the same kind that is not fixed. Do not use them as
   one of the two.
-- Tested with Super Meat Boy 3D and ANIMAL WELL, and reported working with two other games.
+- Tested with Super Meat Boy 3D and ANIMAL WELL, and with several other games as second or
+  replacement game.

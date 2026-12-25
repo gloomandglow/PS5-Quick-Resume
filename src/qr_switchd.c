@@ -31,6 +31,12 @@
  * reads or writes kernel code again; at each switch it writes the two data qwords.
  * START IT ONLY IN A FRESH BYEPERVISOR START, BEFORE ANY REST MODE. If the two number places
  * already hold 0/1 it takes the code as changed and does not read it.
+ * v3 (2026-12-24): a number is freed when its game has been closed (checked against the A53MM game
+ * list by process id, 3 s after a game's memory became current), so one of the two games can be
+ * replaced by another without a restart.
+ * v4 (2026-12-25): v3 decided every millisecond while a game was current, because the line that
+ * marks a stay as decided was lost. It worked, but read the game list about 500 times a second and
+ * wrote a log line each time (42 MB in 14 minutes). v4 decides once per stay again.
  * Stop: create /mnt/ext1/quickresume/acvd_stop (both numbers set to 0 = original behaviour; code
  * left as it is). Log: /mnt/ext1/quickresume/qr_acvd.log */
 #include <fcntl.h>
@@ -166,6 +172,27 @@ static int slots_setup(int *run) {
   return st[0] == 1 && st[1] == 1 ? 1 : 0;
 }
 
+/* v3: who is alive. The A53MM game list (first context at 87de8438: +0 next, +8 process) holds every
+ * game, running or frozen. Returns how many, with their process ids; -1 when it does not look right.
+ * Read only at one quiet moment: 3 s after a game's memory became current. */
+#define K_GAMES 0x87de8438ull
+static int alive(int *pids) {
+  int n = 0;
+  for(uint64_t g = kread8(K(K_GAMES)); (g >> 47) == 0x1ffff; g = kread8(g)) {
+    if(n == 4) return -1;
+    uint64_t proc = kread8(g + 8);
+    int pid = -1;
+    if((proc >> 47) != 0x1ffff || kernel_copyout((intptr_t)(proc + (uint64_t)KERNEL_OFFSET_PROC_P_PID), &pid, 4) || pid < 2 || pid > 99999) return -1;
+    pids[n++] = pid;
+  }
+  return n;
+}
+static int in(int pid, const int *pids, int n) {
+  for(int i = 0; i < n; i++)
+    if(pids[i] == pid) return 1;
+  return 0;
+}
+
 static int table_is(uint64_t k) {
   for(int i = 0; i < 4; i++)
     if(kread8(TAB + 0x80 + 0x88ull * (uint64_t)i) != k + 0xb848 + 0x800ull * (uint64_t)i || (uint32_t)kread8(TAB + 0x78 + 0x88ull * (uint64_t)i) != 0x100) return 0;
@@ -195,6 +222,7 @@ int main(void) {
   int run = -1;
   int slots_on = slots_setup(&run);
   uint64_t game[2] = {0, 0}, stable = 0, since = 0, set_for = 0;
+  int gpid[2] = {0, 0}; /* process id of the game in each slot; 0 = not known (then the slot is never freed) */
   if(slots_on == 2 && run >= 0 && k) { /* started again in the same start: the running game has the encrypt number */
     game[run] = k;
     set_for = k;
@@ -228,9 +256,32 @@ int main(void) {
       if(k != stable) {
         stable = k;
         since = ms;
+        if(!k) set_for = 0; /* a game left: decide again for whatever comes, even at the same address */
       } else if(k && (k >> 47) == 0x1ffff && k != set_for && ms - since >= 3000) {
+        set_for = k; /* decide once per stay (v3 lost this line: it then decided, read the game list and logged every millisecond) */
+        /* v3: first free the number of a game that has been closed, so another game can take it. */
+        int pids[4], np = alive(pids), newpid = 0;
+        if(np < 1) say("slots: game list not readable (%d), numbers of closed games are not freed this time", np);
+        else {
+          for(int i = 0; i < 2; i++)
+            if(game[i] && gpid[i] && !in(gpid[i], pids, np)) {
+              say("slots: the game with number %d (pid %d, buffer 0x%llx) is gone, number %d is free", i, gpid[i], (unsigned long long)game[i], i);
+              game[i] = 0;
+              gpid[i] = 0;
+            }
+          int fresh = 0;
+          for(int i = 0; i < np; i++)
+            if(pids[i] != gpid[0] && pids[i] != gpid[1]) {
+              newpid = pids[i];
+              fresh++;
+            }
+          if(fresh != 1) newpid = 0; /* cannot tell which process is the new game */
+        }
         int s = k == game[0] ? 0 : k == game[1] ? 1 : !game[0] ? 0 : !game[1] ? 1 : -1;
-        set_for = k; /* decide once per stay */
+        if(s >= 0 && k != game[s]) {
+          gpid[s] = newpid;
+          say("slots: new game, pid %d, takes number %d (games alive: %d)", newpid, s, np);
+        }
         if(s < 0) {
           say("slots: a THIRD game buffer 0x%llx (have 0x%llx, 0x%llx): numbers left as they are", (unsigned long long)k,
               (unsigned long long)game[0], (unsigned long long)game[1]);

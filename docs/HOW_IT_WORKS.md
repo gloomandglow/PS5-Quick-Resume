@@ -79,7 +79,11 @@ Fix (`qr_switchd`, part 2), kernel code changed once, 16 bytes per function:
 The two loads read `87c9c340` (encrypt) and `87c9c348` (decrypt). `rax` is free at both places (it
 holds the stack canary, already stored). Three seconds after a game's buffer became current, the
 guard writes that game's number to the first place and the other number to the second. The first
-game seen is 0, the second 1, told apart by their ACM buffer address.
+game seen is 0, the second 1.
+
+At the same moment the guard reads the A53MM game list and each game's process id. A number whose
+process is gone is free again, and a new game takes it. The process id is needed because a new game
+was seen getting the same ACM buffer address as the game closed just before it.
 
 The two places are elements 6 and 7 of the 8-entry stack-protector array at `87c9c310`. Compiled
 code only reads element 0. Writing `87c9c310` itself would make every kernel function return panic.
