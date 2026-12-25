@@ -63,10 +63,11 @@ the console has been in rest mode since step 3, do not run `qr_start_own.elf`: r
 
 ## Using it
 
-- To switch, start the other game from its tile on the home screen. That always works.
-- The switcher's *Recent games* list is the console's own record of recently used games, not a
-  list of frozen games. A frozen game appears there only if it was already in that list; newly
-  frozen games were seen missing from it. If the game is listed, picking it there works too.
+- To switch, pick the other game in the switcher or start it from its tile on the home screen.
+- The frozen game is the first entry under *Recent games* in the switcher and has "(Frozen)" after
+  its name, there and on its home screen tile. The label moves when you switch.
+- To close the frozen game, use *Close Game* in the Options of its home screen tile. The switcher's
+  Options do not offer it.
 - A switch shows the normal loading background for 7 to 10 seconds. The game then continues from
   the exact moment you left it.
 - Wait about 5 seconds after a switch before you switch again. The numbers for the next switch are
@@ -100,6 +101,10 @@ files (over FTP or from a shell payload):
 - `/mnt/ext1/quickresume/buf_stop`: the buffer program takes its buffer out of the pool again
   (it waits while a game still uses it) and ends.
 
+The switcher helper (`qr_menu`) ends at the restart. If the console went off while a game was
+marked, its name keeps "(Frozen)" until the helper starts again; it cleans every leftover mark at
+start.
+
 The two bytes in SceShellCore and the changed kernel code stay until the restart. With both
 numbers at 0 the changed code behaves like the original.
 
@@ -112,6 +117,7 @@ All in `/mnt/ext1/quickresume/` on the console:
 | `qr_start.log` | `qr_start_own.elf` | each program `sent`, then `READY for two games` |
 | `qr_patch.log` | ShellCore change | `apply -> rc=0, bytes now 90 90: DONE` |
 | `qr_buf.log` | buffer program | `WAITING for the first game`, later `pool written -> 0, reads back ...: OK` |
+| `qr_menu.log` | switcher helper | `runs <title>: played-record set, name plain`, `frozen <title>: name marked`, `clear:` at the start of each switch |
 | `qr_acvd.log` | guard | `kernel code changed once (writes 0 0, state 1 1)`, then per switch a `fix N:` line and a `slots:` line; `the game with number N ... is gone` and `new game, pid P, takes number N` when a game is replaced |
 
 If the guard's log ever shows `WARNING ... SOMETHING ELSE WRITES THERE`, stop using two games and

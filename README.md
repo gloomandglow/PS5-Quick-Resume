@@ -1,7 +1,7 @@
 # PS5-QuickResume
 
 Keeps two full PS5 games alive at once on a jailbroken PS5, firmware 13.40, so you can switch
-between them from the home screen and return to the exact moment. Works through rest mode.
+between them in the console's own switcher and return to the exact moment. Works through rest mode.
 
 Everything it changes is in memory only. A full restart of the console removes it.
 
@@ -30,13 +30,17 @@ Read it before the first try. In short:
 3. Send `builds/qr_start_own.elf` to the ELF loader, before any rest mode.
 4. Wait for the notification `Quick Resume: READY for two games`.
 5. Start the first game. Wait 30 seconds. Start the second game from the home screen.
-6. Switch between them from the home screen. Wait about 5 seconds between switches.
+6. Switch between them in the switcher. Wait about 5 seconds between switches.
 
-Switch by starting the other game from its tile on the home screen. A switch shows the normal
-loading background for 7 to 10 seconds, then the game continues where it was.
+A switch shows the normal loading background for 7 to 10 seconds, then the game continues where
+it was.
 
-`qr_start_own.elf` hands three programs to the ELF loader in order: `qr_patch.elf`,
-`qr_buf_wait.elf` and `qr_switchd.elf`. They can also be sent one by one in that order.
+`qr_start_own.elf` hands four programs to the ELF loader in order: `qr_patch.elf`,
+`qr_buf_wait.elf`, `qr_menu.elf` and `qr_switchd.elf`. They can also be sent one by one in that
+order.
+
+In the switcher the frozen game is the first entry under *Recent games*, with "(Frozen)" after its
+name. The same name shows on its home screen tile.
 
 
 ## Build
@@ -47,8 +51,12 @@ CC="$PS5_PAYLOAD_SDK/bin/prospero-clang -Wall -Wextra -Werror -O2"
 $CC -DQR_MODE=1 -o builds/qr_patch.elf src/qr_patch.c
 $CC -DQR_HOLD -DQR_FRESH -DQR_WAIT -o builds/qr_buf_wait.elf src/qr_buf.c
 $CC -o builds/qr_switchd.elf src/qr_switchd.c
+SQ="-DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_DEFAULT_MEMSTATUS=0 \
+  -DSQLITE_OMIT_SHARED_CACHE -DSQLITE_TEMP_STORE=3 -DSQLITE_OMIT_DEPRECATED"
+$PS5_PAYLOAD_SDK/bin/prospero-clang -O2 -w $SQ -c -o sqlite3.o third_party/sqlite/sqlite3.c
+$CC -o builds/qr_menu.elf src/qr_menu.c sqlite3.o
 mkdir -p emb && cp builds/qr_patch.elf emb/patch.elf && cp builds/qr_buf_wait.elf emb/buf.elf \
-  && cp builds/qr_switchd.elf emb/guard.elf
+  && cp builds/qr_menu.elf emb/menu.elf && cp builds/qr_switchd.elf emb/guard.elf
 $CC -DQR_OWN -DEMB="\"$PWD/emb\"" -o builds/qr_start_own.elf src/qr_start.c
 ```
 
@@ -65,6 +73,10 @@ Four things stop a PS5 on 13.40 from keeping a second game. Each program removes
 | `qr_buf` | Gives the kernel a second A53MM app buffer, so the second game has one. |
 | `qr_switchd` | After each switch, points ACM's wave 1 table at the returning game's buffer. |
 | `qr_switchd` | Gives each game its own number in the security processor's page-table encryption. |
+| `qr_menu` | Keeps the switcher right: frozen game first under Recent games, marked "(Frozen)". |
+
+`qr_menu` is separate from the guard on purpose: it holds the database code (SQLite, public
+domain, in `third_party/sqlite`), and if it fails, switching is not affected.
 
 `qr_acv` and `qr_gc` are read-only viewers used during development.
 
@@ -80,6 +92,8 @@ Tested on one console on 2026-12-24 and 2026-12-25:
   other games: setup, second game start and switching both ways work, confirmed from the logs.
 - Replacing one of the two games (closing the frozen or the running one, then starting another):
   works, tested once each on 2026-12-25 with the bundled `qr_start` build.
+- Switcher list and "(Frozen)" label through `qr_menu`: work, tested with a start, a second game
+  and switches both ways.
 - `qr_start_own.elf`: built, not run yet. It is the same program without the two bundled payloads.
 
 Known limits:
@@ -91,6 +105,9 @@ Known limits:
 - Games installed as FPKG have a second gap of the same kind (APR); not fixed.
 - The two number places are spare entries of the kernel's stack-protector array. "Unused" rests on
   static analysis of one dump and a few hours of running.
+- `qr_menu` writes to the console's app database (`/system_data/priv/mms/app.db`) at every start
+  and switch. The "Close Game" entry is still only on the home screen tile's Options, not in the
+  switcher.
 - All addresses are fixed values for 13.40. See the address table in the docs for porting.
 
 ## Credits

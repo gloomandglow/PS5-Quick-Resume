@@ -5,3 +5,4 @@ emb/
 *.ktx
 *.ktx2
 captures/
+sqlite3.o

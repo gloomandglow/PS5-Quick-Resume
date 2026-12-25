@@ -1,9 +1,10 @@
 /* qr_start: ONE program that sets up two-game Quick Resume. It carries the five programs inside it
  * and hands them to elfldr on this console (127.0.0.1:9021), in order, with checks in between:
- *   1 kstuff-ng v1.05   2 ShadowMountPlus 1.7beta12   3 qr_patch_v3_apply (ShellCore, 2 bytes)
- *   4 qr_buf_v5_wait (second buffer, waits for the first game)   5 qr_switchd_v2 (guard + numbers)
+ *   1 kstuff-ng v1.05   2 ShadowMountPlus 1.7beta12   3 qr_patch (ShellCore, 2 bytes)
+ *   4 qr_buf (second buffer, waits for the first game)   5 qr_menu (switcher list helper)
+ *   6 qr_switchd (guard + numbers)
  * 1 and 2 are skipped when they already run. Firmware 13.40.
- * Built with -DQR_OWN it carries only 3, 4 and 5, and refuses unless 1 and 2 already run.
+ * Built with -DQR_OWN it carries only 3 to 6, and refuses unless 1 and 2 already run.
  *
  * RUN IT ONLY right after Byepervisor's wake, BEFORE ANY REST MODE and before a second game.
  * It refuses when: kernel code is not writable in this start (then two kept games cannot work),
@@ -47,6 +48,7 @@ BLOB(b_smp, EMB "/smp.elf");
 #endif
 BLOB(b_patch, EMB "/patch.elf");
 BLOB(b_buf, EMB "/buf.elf");
+BLOB(b_menu, EMB "/menu.elf");
 BLOB(b_guard, EMB "/guard.elf");
 
 typedef struct { char useless[45]; char message[3075]; } notify_request_t;
@@ -214,6 +216,8 @@ int main(void) {
   sleep(5);
   if(send_elf("second buffer (waits for the first game)", b_buf, b_buf_end)) return 1;
   sleep(3);
+  if(send_elf("menu helper", b_menu, b_menu_end)) say(0, "menu helper not started: the switcher list will not be kept, everything else works");
+  sleep(2);
   if(send_elf("guard", b_guard, b_guard_end)) return 1;
   for(int i = 0; i < 20; i++, usleep(500000)) {
     e = kread8(K(ENC_AT));

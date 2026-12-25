@@ -37,6 +37,11 @@
  * v4 (2026-12-25): v3 decided every millisecond while a game was current, because the line that
  * marks a stay as decided was lost. It worked, but read the game list about 500 times a second and
  * wrote a log line each time (42 MB in 14 minutes). v4 decides once per stay again.
+ * v6 (2026-12-25): part 3, one message to the menu helper per decision (see below). No database
+ * code in this program (v5 had it on a thread; a fault there would have taken the guard down).
+ * v7 (2026-12-25): tells the helper "run", "frozen" and "gone"; checks about every 2 s whether a
+ * kept game has been closed (v4 to v6 noticed only at the next switch).
+ * v8 (2026-12-25): tells the helper "clear" the moment a game's memory leaves (start of a switch).
  * Stop: create /mnt/ext1/quickresume/acvd_stop (both numbers set to 0 = original behaviour; code
  * left as it is). Log: /mnt/ext1/quickresume/qr_acvd.log */
 #include <fcntl.h>
@@ -49,6 +54,10 @@
 #include <unistd.h>
 
 #include <sys/stat.h>
+
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
 
 #include <ps5/kernel.h>
 
@@ -193,6 +202,24 @@ static int in(int pid, const int *pids, int n) {
   return 0;
 }
 
+/* ---- part 3 (v6): tell the menu helper (qr_menu, a separate program) which game is now running ----
+ * One UDP message to 127.0.0.1:9135 with the process id, sent without waiting. Whether the helper
+ * runs, answers or fails makes no difference to this program. */
+static int g_menu = -1;
+static void menu_tell(const char *what, int pid) {
+  struct sockaddr_in a;
+  char msg[32];
+  if(pid < 2) return;
+  if(g_menu < 0) g_menu = socket(AF_INET, SOCK_DGRAM, 0);
+  if(g_menu < 0) return;
+  memset(&a, 0, sizeof(a));
+  a.sin_family = AF_INET;
+  a.sin_port = htons(9135);
+  a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  int n = snprintf(msg, sizeof(msg), "%s %d", what, pid);
+  (void)sendto(g_menu, msg, (size_t)n, MSG_DONTWAIT, (struct sockaddr *)&a, sizeof(a));
+}
+
 static int table_is(uint64_t k) {
   for(int i = 0; i < 4; i++)
     if(kread8(TAB + 0x80 + 0x88ull * (uint64_t)i) != k + 0xb848 + 0x800ull * (uint64_t)i || (uint32_t)kread8(TAB + 0x78 + 0x88ull * (uint64_t)i) != 0x100) return 0;
@@ -222,6 +249,7 @@ int main(void) {
   int run = -1;
   int slots_on = slots_setup(&run);
   uint64_t game[2] = {0, 0}, stable = 0, since = 0, set_for = 0;
+  int miss[2] = {0, 0}; /* v7: checks in a row in which a kept game was not in the game list */
   int gpid[2] = {0, 0}; /* process id of the game in each slot; 0 = not known (then the slot is never freed) */
   if(slots_on == 2 && run >= 0 && k) { /* started again in the same start: the running game has the encrypt number */
     game[run] = k;
@@ -246,6 +274,11 @@ int main(void) {
           (unsigned long long)kread8(TAB + 0x80), bad ? " (A WRITE FAILED)" : "");
     }
     if(k != last) {
+      /* v8: a game's memory just left = a switch or a new game is starting. The menu takes the name
+       * of the game that becomes active at about this time, and a "(Frozen)" still on it then stays
+       * visible in the switcher. So ask the helper to take every mark off NOW; the right one is put
+       * back at the decision, 3 s after the next game is in. */
+      if(!k && last && last != ~0ull) menu_tell("clear", 2);
       say("current game buffer: 0x%llx", (unsigned long long)k);
       last = k;
     }
@@ -266,6 +299,7 @@ int main(void) {
           for(int i = 0; i < 2; i++)
             if(game[i] && gpid[i] && !in(gpid[i], pids, np)) {
               say("slots: the game with number %d (pid %d, buffer 0x%llx) is gone, number %d is free", i, gpid[i], (unsigned long long)game[i], i);
+              menu_tell("gone", gpid[i]);
               game[i] = 0;
               gpid[i] = 0;
             }
@@ -288,9 +322,28 @@ int main(void) {
         } else {
           game[s] = k;
           int bad = set_numbers(s);
+          menu_tell("run", gpid[s]);                       /* the helper puts this game on top of the played list */
+          if(game[1 - s]) menu_tell("frozen", gpid[1 - s]); /* v7: and marks the other kept game as frozen */
           say("slots: game 0x%llx has number %d and is running -> encrypt sends %llu, decrypt sends %llu%s", (unsigned long long)k, s,
               (unsigned long long)kread8(K(ENC_AT)), (unsigned long long)kread8(K(DEC_AT)), bad ? " (A WRITE FAILED)" : "");
         }
+      }
+    }
+    /* v7: about every 2 s, while a game is kept, see whether a kept game has been closed, so its
+     * number is free and its "(Frozen)" mark goes away at once and not only at the next switch. */
+    if(slots_on && n % 1000 == 500 && (gpid[0] || gpid[1]) && k && k == set_for) { /* only in a quiet stay, never during a switch */
+      int pids[4], np = alive(pids);
+      for(int i = 0; i < 2; i++) {
+        if(np < 0 || !game[i] || !gpid[i] || in(gpid[i], pids, np)) {
+          miss[i] = 0;
+          continue;
+        }
+        if(++miss[i] < 2) continue; /* must be missing in two checks in a row */
+        say("slots: the game with number %d (pid %d) has been closed, number %d is free", i, gpid[i], i);
+        menu_tell("gone", gpid[i]);
+        game[i] = 0;
+        gpid[i] = 0;
+        miss[i] = 0;
       }
     }
     if(n % 1000 == 0 && !access(DIR_ "/acvd_stop", F_OK)) break;

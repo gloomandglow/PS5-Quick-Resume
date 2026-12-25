@@ -90,6 +90,38 @@ code only reads element 0. Writing `87c9c310` itself would make every kernel fun
 
 This needs kernel code to be writable, hence the Byepervisor start.
 
+## The switcher (not a wall, but needed to make it usable)
+
+Found by copying the console's menu databases before and after each action and comparing every
+row (`/system_data/priv/mms/app.db`, user tables `tbl_iconinfo_<user>`, `tbl_concepticoninfo_<user>`,
+and `tbl_version`).
+
+- The switcher lists the titles whose `lastPlayedDate` is set, newest `lastPlayedIndex` first: the
+  active game, two recent games, then media apps in their own section. It reads this each time it
+  is opened. Some titles never get a played-record from the system and so never appear.
+- `tbl_version.played_index` is the system's own counter for `lastPlayedIndex`. Anything that
+  stamps a title must move this counter too, or the system's next stamp lands below.
+- The home screen and the switcher show `tbl_iconinfo_<user>.titleName`.
+- When a game is activated the system copies its `titleName` into its concept's
+  `tbl_concepticoninfo_<user>.primaryTitleName`.
+- The switcher takes the active game's name at activation and keeps it in memory. Correcting the
+  database afterwards does not change what it shows.
+
+`qr_menu` uses this. The guard sends it small UDP messages on 127.0.0.1:9135:
+
+| Message | When | What `qr_menu` does |
+|---|---|---|
+| `clear` | a game's memory starts leaving (start of a switch) | takes "(Frozen)" off every name, so the game about to become active is plain when the menu takes its name |
+| `run <pid>` | 3 s after a game is in | stamps the played-record (number from `played_index`), name plain in both fields |
+| `frozen <pid>` | same moment, for the other kept game | appends " (Frozen)" to `titleName` |
+| `gone <pid>` | a kept game was closed | name plain |
+
+It only stamps titles that `tbl_contentinfo` marks as games (`categoryType` 0, `appType` 1). At
+start it takes every leftover mark off.
+
+What did not refresh the switcher's remembered name: changing the played order twice, raising
+`tbl_version.table_access_index`, cleaning `primaryTitleName` afterwards.
+
 ## Rest mode
 
 - Rest mode with one game frozen and one running: both survive; the running one continues.
@@ -134,6 +166,9 @@ log lines.
 
 ## Open
 
+- *Close Game* for the frozen game in the switcher's Options, and asking which game to close when a
+  third is started. Both need code inside SceShellUI (Mono/C# with React Native); etaHEN's "Custom
+  Game Options Menu" is the nearest existing work. Not started.
 - A third game: third A53MM buffer and number 2.
 - FPKG-installed games: APR keeps per-game globals (`87b663f8`, `87b66480`-`87b664c0`) and one
   `g_proc` (`87b5d320`) that a second game overwrites. Not fixed.
