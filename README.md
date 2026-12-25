@@ -129,12 +129,12 @@ Tested on one console on 2026-12-24 and 2026-12-25:
 - Switcher list and "(Frozen)" label through `qr_menu`: work, tested with a start, a second game
   and switches both ways.
 - `qr_start.elf` as shipped here (settings read at run time, room for the two extra programs,
-  11 MB): built, not run yet. Its predecessors with the same four programs were run as described
-  above.
+  11 MB), with kstuff-ng and ShadowMountPlus put in by the configurator, helper on, logs on the
+  M.2: works; setup, a second game and a switch back, with the switcher list and label right.
+- `qr_start.elf` unconfigured (the two programs loaded by hand first): not run in this form.
 - `tools/qr_configure.py`: checked on the PC (settings and the two extra programs put in, taken
-  out again: identical file). No configured starter has been run on a console yet: helper off,
-  internal drive, USB, no logs, and extra programs put in by the configurator are all untested
-  there.
+  out again: identical file). Not yet run on a console: helper off, and logs on the internal
+  drive, on USB or off.
 
 Known limits:
 
