@@ -118,27 +118,33 @@ Details, addresses and what failed along the way: [docs/HOW_IT_WORKS.md](docs/HO
 
 ## Status and limits
 
-Tested on one console on 2026-12-24 and 2026-12-25:
+Tested on one console (CFI-1216A, firmware 13.40) from 2026-12-24 to 2026-12-26:
 
 - Two games kept, switched back and forth, before and after one rest-mode cycle: works
-  (Super Meat Boy 3D and ANIMAL WELL, programs sent one by one).
-- Setup through `qr_start` (the build that also carries kstuff-ng and ShadowMountPlus), with two
-  other games: setup, second game start and switching both ways work, confirmed from the logs.
+  (Super Meat Boy 3D and ANIMAL WELL).
 - Replacing one of the two games (closing the frozen or the running one, then starting another):
-  works, tested once each on 2026-12-25 with the bundled `qr_start` build.
-- Switcher list and "(Frozen)" label through `qr_menu`: work, tested with a start, a second game
-  and switches both ways.
-- `qr_start.elf` as shipped here (settings read at run time, room for the two extra programs,
-  11 MB), with kstuff-ng and ShadowMountPlus put in by the configurator, helper on, logs on the
-  M.2: works; setup, a second game and a switch back, with the switcher list and label right.
-- `qr_start.elf` unconfigured (the two programs loaded by hand first): not run in this form.
-- `tools/qr_configure.py`: checked on the PC (settings and the two extra programs put in, taken
-  out again: identical file). Not yet run on a console: helper off, and logs on the internal
-  drive, on USB or off.
+  works, tested once each. Starting a new second game after a rest-mode wake: works, tested once.
+- Switcher list and "(Frozen)" label through `qr_menu`: work.
+- `qr_start.elf` in each configuration below ran one full scripted test on 2026-12-26: full
+  restart, jailbreak, Byepervisor, starter, two games started from the home screen, a switch,
+  rest mode, wake, a switch. Checked from the programs' logs and the app database; no hard
+  power-off in any of them.
+
+  | Configuration | Result |
+  |---|---|
+  | kstuff-ng and ShadowMountPlus inside, helper on, logs on the M.2 | passed |
+  | Unconfigured, the two programs loaded first | passed |
+  | Helper off | passed; no name is marked, switching from the home screen works |
+  | Logs on the internal drive | passed |
+
+- Not run on a console: logs on USB, logs off.
 
 Known limits:
 
 - Two games at a time. Starting a third while two are kept gives an error; close one first.
+- Start both games from the console's own menu. A game started by another program's launch call
+  (a remote-control tool, for example) comes up, but is closed when it is chosen again after being
+  kept. Seen in four test runs; the cause is not known.
 - Everything must be set up before the first rest mode. After a rest-mode wake, reading kernel code
   from a payload stops the system, and the guard reads it once at start.
 - A switch less than 3 seconds after the previous one uses the wrong numbers.
