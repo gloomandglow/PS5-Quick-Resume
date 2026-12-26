@@ -2,10 +2,6 @@
 
 ## [Unreleased]
 
-### Changed
-
-- License the project under the GNU General Public License, version 3; before, no license was given and reuse needed asking
-
 ## 0.1.0 - 2026-12-26
 
 _For PS5 firmware 13.40 only. Tested on one console; see docs/TESTING.md._
@@ -19,3 +15,4 @@ _For PS5 firmware 13.40 only. Tested on one console; see docs/TESTING.md._
 - Add a PC configurator, `tools/qr_configure.py`: helper on or off, logs on the M.2, the internal drive, USB or off, and kstuff-ng and ShadowMountPlus carried inside the starter
 - Add a step-by-step procedure (`docs/PROCEDURE.md`), a description of how it works with the addresses for porting (`docs/HOW_IT_WORKS.md`) and a record of what was tested (`docs/TESTING.md`)
 - Add `build.sh`, which builds all five programs
+- License the project under the GNU General Public License, version 3
