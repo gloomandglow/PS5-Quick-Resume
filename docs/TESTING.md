@@ -32,6 +32,13 @@ guard's log, the helper's lines, the "(Frozen)" mark on the right game, the play
 No hard power-off in any of these runs. Also seen on that day, by hand: a new second game started
 after a rest-mode wake works.
 
+## The finder, 2026-12-26
+
+`qr_find_extremely_experimental.elf` was run on a copy of the 13.40 kernel and on the console
+(fresh Byepervisor start, one game running, no Quick Resume loaded). Both times every shape matched
+exactly once and all seven results equal the fixed values in the programs; on the console the checks
+on live data agreed too. The console stayed up. It has not been run on any other firmware.
+
 ## Found while testing
 
 - A game started by another program's launch call (a remote-control tool) comes up, but is closed

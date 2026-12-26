@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the five programs into builds/. Needs ps5-payload-sdk:
+# Builds the five programs and the finder into builds/. Needs ps5-payload-sdk:
 #   PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk ./build.sh
 set -e
 : "${PS5_PAYLOAD_SDK:?set PS5_PAYLOAD_SDK to the ps5-payload-sdk folder}"
@@ -23,4 +23,6 @@ cp builds/qr_buf_wait.elf emb/buf.elf
 cp builds/qr_menu.elf emb/menu.elf
 cp builds/qr_switchd.elf emb/guard.elf
 $CC -DEMB="\"$PWD/emb\"" -o builds/qr_start.elf src/qr_start.c
+# Read-only address finder for other firmware (see the README).
+$CC -o builds/qr_find_extremely_experimental.elf src/qr_find.c
 ls -l builds/*.elf

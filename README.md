@@ -105,7 +105,7 @@ Needs [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk).
 PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk ./build.sh
 ```
 
-It writes the five files to `builds/`. `qr_start.elf` is about 11 MB: 9 MB of it is empty room
+It writes the five files and the finder to `builds/`. `qr_start.elf` is about 11 MB: 9 MB of it is empty room
 for the two extra programs.
 
 ## How it works
@@ -126,6 +126,35 @@ domain, in `third_party/sqlite`), and if it fails, switching is not affected.
 `src/dev/` holds two read-only viewers used during development (`qr_acv`, `qr_gc`).
 
 Details, addresses and what failed along the way: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
+
+## Other firmware: the finder (extremely experimental)
+
+Everything above is for firmware 13.40: the programs carry fixed kernel addresses and refuse any
+other version. `qr_find_extremely_experimental.elf` (on the Releases page, source `src/qr_find.c`)
+is a first step towards other versions. It is read-only: it looks for the same places in the
+kernel by the shape of the code around them and writes a report. It does not make Quick Resume
+work on that firmware.
+
+It has only ever run on 13.40, where it finds all seven things it looks for. On another firmware
+it may find fewer or none. Both results are worth having.
+
+To run it:
+
+1. Start the console, run the jailbreak, run Byepervisor, wake the console. The finder reads
+   kernel code, which only works in a start where the hypervisor has been opened.
+2. **Run it before any rest mode.** Reading kernel code after a rest-mode wake powers the console
+   off hard. The finder stops by itself if the code pages are not open, but it cannot see whether
+   the console has been through rest mode.
+3. Optional, for the checks on live data: load kstuff-ng and ShadowMountPlus and start one game.
+4. Send `qr_find_extremely_experimental.elf` to the ELF loader.
+
+It takes a few seconds. The report comes back over the connection that sent the file (`nc` prints
+it), a notification says how many of the seven were found, and the same text is saved as
+`qr_find_<firmware>.txt` in the log folder (`/mnt/ext1/quickresume/`, else `/data/quickresume/`,
+else `/mnt/usb0/quickresume/`).
+
+The report holds addresses, offsets and match counts, and no kernel code. If you ran it on a
+firmware other than 13.40, please open an issue with the report text and your console model.
 
 ## Status and limits
 
