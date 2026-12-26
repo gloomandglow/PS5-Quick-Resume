@@ -5,7 +5,7 @@
     python qr_configure.py --menu yes --logs internal --extras no --in qr_start.elf --out my_start.elf
 
 It changes three things inside the ELF and nothing else:
-  * whether the switcher helper is started (it writes to the console's app database);
+  * whether the switcher menu helper is started (it writes to the console's app database);
   * the folder for logs and stop files, a text of 21 characters that is inside every program;
   * optionally it puts kstuff and ShadowMountPlus into the room the starter has for them, when you
     have those two ELF files (in the same folder, or given with --kstuff and --smp). The starter
@@ -67,7 +67,7 @@ def main():
     ap.add_argument("--smp", help="ShadowMountPlus ELF (default: a *shadowmount*.elf next to the starter or this script)")
     ap.add_argument("--in", dest="src", help="starter to read (default: qr_start.elf next to this script or in ../builds)")
     ap.add_argument("--out", help="file to write (default: <input>_configured.elf)")
-    ap.add_argument("--menu", choices=["yes", "no"], help="start the switcher helper")
+    ap.add_argument("--menu", choices=["yes", "no"], help="start the switcher menu helper")
     ap.add_argument("--logs", choices=list(LOGS), help="where logs go")
     a = ap.parse_args()
 
@@ -94,13 +94,13 @@ def main():
     if len(current) != 1:
         sys.exit(f"Cannot tell where this starter logs (found {now_dirs}). Start from an unconfigured starter.")
     print(f"Starter: {src}")
-    print(f"  now: switcher helper {'on' if data[at + len(FLAG)] == ord('1') else 'off'}, logs: {LOGS[current[0]][1]}, "
+    print(f"  now: switcher menu helper {'on' if data[at + len(FLAG)] == ord('1') else 'off'}, logs: {LOGS[current[0]][1]}, "
           f"kstuff and ShadowMountPlus {'inside' if have[0] and have[1] else 'not inside'}")
 
     if a.menu is None:
-        print("\nThe switcher helper lists the frozen game first in the switcher and adds \"(Frozen)\" to its name.")
+        print("\nThe switcher menu helper lists the frozen game first in the switcher menu and adds \"(Frozen)\" to its name.")
         print("It writes to the console's app database. Without it nothing is written there, and you switch from the home screen.")
-    menu = a.menu or ask("Start the switcher helper?", ["yes", "no"], "yes")
+    menu = a.menu or ask("Start the switcher menu helper?", ["yes", "no"], "yes")
     if a.logs is None:
         print("\nLogs are small text files. Choose where they go:")
         for k, v in LOGS.items():
@@ -149,7 +149,7 @@ def main():
         sys.exit("The output must be a different file from the input.")
     open(out, "wb").write(data)
     print(f"\nWritten: {out} ({len(data)} bytes)")
-    print(f"  switcher helper: {'on (writes to the app database)' if menu == 'yes' else 'off (app database not touched)'}")
+    print(f"  switcher menu helper: {'on (writes to the app database)' if menu == 'yes' else 'off (app database not touched)'}")
     print(f"  logs: {LOGS[logs][1]}  [{n} places changed]" if old != new else f"  logs: {LOGS[logs][1]}  [unchanged, {n} places]")
     inside = int.from_bytes(body[8:12], "little") and int.from_bytes(body[12:16], "little")
     print("  kstuff and ShadowMountPlus: " + ("inside; the starter loads them when they are not running" if inside else "not inside; load them yourself first"))

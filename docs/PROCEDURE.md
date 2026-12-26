@@ -15,10 +15,10 @@ checks its storage at the next start.
   to the internal drive. Paths below use the M.2 folder; with another setting the files are in
   `/data/quickresume/` (internal) or `/mnt/usb0/quickresume/` (USB).
 - Two installed games that run under your jailbreak. Not FPKG-installed ones (see Limits).
-- From this repository: `builds/qr_start.elf`. If you want the switcher helper off (nothing
+- From this repository's Releases page (or built yourself): `qr_start.elf`. If you want the switcher menu helper off (nothing
   written to the console's app database) or the logs somewhere else, first run
   `python tools/qr_configure.py` on the PC and use the file it writes. With the helper off the
-  switcher is not kept right: a frozen game may be missing from it and has no "(Frozen)" label;
+  switcher menu is not kept right: a frozen game may be missing from it and has no "(Frozen)" label;
   switch from the home screen. Everything else in this procedure is the same.
 - A way to send an ELF to the console. Either of:
   - from a PC on the same network: `nc <console-ip> 9021 < qr_start.elf`
@@ -71,10 +71,10 @@ the console has been in rest mode since step 3, do not run `qr_start.elf`: resta
 
 ## Using it
 
-- To switch, pick the other game in the switcher or start it from its tile on the home screen.
-- The frozen game is the first entry under *Recent games* in the switcher and has "(Frozen)" after
+- To switch, pick the other game in the switcher menu or start it from its tile on the home screen.
+- The frozen game is the first entry under *Recent games* in the switcher menu and has "(Frozen)" after
   its name, there and on its home screen tile. The label moves when you switch.
-- To close the frozen game, use *Close Game* in the Options of its home screen tile. The switcher's
+- To close the frozen game, use *Close Game* in the Options of its home screen tile. The switcher menu's
   Options do not offer it.
 - A switch shows the normal loading background for 7 to 10 seconds. The game then continues from
   the exact moment you left it.
@@ -109,7 +109,7 @@ files (over FTP or from a shell payload):
 - `/mnt/ext1/quickresume/buf_stop`: the buffer program takes its buffer out of the pool again
   (it waits while a game still uses it) and ends.
 
-The switcher helper (`qr_menu`) ends at the restart. If the console went off while a game was
+The switcher menu helper (`qr_menu`) ends at the restart. If the console went off while a game was
 marked, its name keeps "(Frozen)" until the helper starts again; it cleans every leftover mark at
 start.
 
@@ -125,7 +125,7 @@ All in `/mnt/ext1/quickresume/` on the console:
 | `qr_start.log` | `qr_start.elf` | each program `sent`, then `READY for two games` |
 | `qr_patch.log` | ShellCore change | `apply -> rc=0, bytes now 90 90: DONE` |
 | `qr_buf.log` | buffer program | `WAITING for the first game`, later `pool written -> 0, reads back ...: OK` |
-| `qr_menu.log` | switcher helper | `runs <title>: played-record set, name plain`, `frozen <title>: name marked`, `clear:` at the start of each switch |
+| `qr_menu.log` | switcher menu helper | `runs <title>: played-record set, name plain`, `frozen <title>: name marked`, `clear:` at the start of each switch |
 | `qr_acvd.log` | guard | `kernel code changed once (writes 0 0, state 1 1)`, then per switch a `fix N:` line and a `slots:` line; `the game with number N ... is gone` and `new game, pid P, takes number N` when a game is replaced |
 
 If the guard's log ever shows `WARNING ... SOMETHING ELSE WRITES THERE`, stop using two games and
