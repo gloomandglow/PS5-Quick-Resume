@@ -7,3 +7,5 @@ emb/
 captures/
 sqlite3.o
 *_configured.elf
+# Built programs go to a release, not into the history.
+builds/*.elf
