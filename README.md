@@ -165,4 +165,10 @@ ps5-payload-sdk, kstuff-ng, ShadowMountPlus and Byepervisor.
 
 ## License
 
-No license chosen yet. Shared privately; please ask before redistributing.
+Copyright (C) 2026 Lars Erik Ebbesen.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License, version 3, as published by the Free Software Foundation. It comes
+with no warranty. The full text is in [LICENSE](LICENSE).
+
+`third_party/sqlite` is SQLite, which is in the public domain.

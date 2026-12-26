@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- License the project under the GNU General Public License, version 3; before, no license was given and reuse needed asking
+
 ## 0.1.0 - 2026-12-26
 
 _For PS5 firmware 13.40 only. Tested on one console; see docs/TESTING.md._
