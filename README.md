@@ -42,7 +42,10 @@ To make switching possible it needs three things, every time the console is star
 - PS5 on firmware 13.40. Every program refuses any other firmware. Developed on one CFI-1216A.
 - A jailbreak with an ELF loader on port 9021 (`elfldr`).
 - Byepervisor Reborn, kstuff-ng v1.05 and ShadowMountPlus 1.7beta12. They are other people's
-  programs and are not part of this repository: get them from their authors.
+  programs and are not part of this repository: get them from their authors
+  ([kstuff-ng](https://github.com/EchoStretch/kstuff-ng),
+  [ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus); a Byepervisor Reborn with 13.40
+  support is at [EchoStretch/Byepervisor-Reborn](https://github.com/EchoStretch/Byepervisor-Reborn)).
 - For the default log folder, an M.2 SSD mounted at `/mnt/ext1`. Without one, configure the logs
   to the internal drive (see Configure).
 
@@ -189,8 +192,20 @@ Known limits:
 
 ## Credits
 
-Lars Erik Ebbesen (gloomandglow), with Claude (Anthropic). Depends on work by the authors of
-ps5-payload-sdk, kstuff-ng, ShadowMountPlus and Byepervisor.
+Lars Erik Ebbesen (gloomandglow), with Claude (Anthropic).
+
+Quick Resume stands on other people's work:
+
+- **Byepervisor Reborn** and its authors, for opening the hypervisor on these firmwares. Without it
+  the two places in kernel code could not be changed. Its README credits theflow0 with first
+  finding the weakness, and the write-up is
+  [here](https://github.com/soniciso1/ps5-hv-writeups/blob/main/s3-resume-startup_mp-ap-launch.md).
+  It follows SpecterDev's original [Byepervisor](https://github.com/PS5Dev/Byepervisor).
+- **[kstuff-ng](https://github.com/EchoStretch/kstuff-ng)** (EchoStretch and contributors).
+- **[ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus)** (drakmor and contributors).
+- **[ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk)** and
+  [elfldr](https://github.com/ps5-payload-dev/elfldr) (ps5-payload-dev).
+- **SQLite**, public domain, in `third_party/sqlite`.
 
 ## License
 
